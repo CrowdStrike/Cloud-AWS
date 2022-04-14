@@ -16,13 +16,16 @@ Metadata:
            - FalconSecret
            - CrowdStrikeCloud
       - Label:
-          default: S3 Buckets.
+          default: Logging Account.
         Parameters:
           - LogArchiveBucketName
+
 
     ParameterLabels:
       CrowdStrikeCloud:
         default: The CrowdStrike Cloud your CID is hosted in
+      LogArchiveAccount:
+        default: Log archive account number
       LogArchiveBucketName:
         default: Cloudtrail log bucket created by Control Tower
       RoleName:
@@ -66,6 +69,7 @@ Mappings:
       SNSTopic: :292230061137:cs-lion-cloudconnect-aws-cloudtrail
 
 Parameters:
+
   CrowdStrikeCloud:
     Default: us1
     Description: The CrowdStrike Cloud your CID is hosted in us1, us2, eu
@@ -294,7 +298,7 @@ Resources:
 
           central_s3_bucket_account: !Ref AWS::AccountId
           cloudtrail_bucket_region: !Ref LogArchiveBucketRegion
-          iam_role_arn: !GetAtt "RegisterAcctLambdaRole.Arn"
+          iam_role_arn: !GetAtt "S3AccessiamRole.Arn"
           CSAccountNumber: !FindInMap [ CSCloud, !Ref CrowdStrikeCloud, CSAccountNumber ]
           CSAssumingRoleName: !FindInMap [ CSCloud, !Ref CrowdStrikeCloud, CSAssumingRoleName ]
           LocalAccount: !Ref AWS::AccountId
