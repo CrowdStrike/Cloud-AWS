@@ -170,6 +170,7 @@ To create Amazon WorkSpaces Pools, the process is similar to creating personal A
    - If connecting to the internet, you will need to have VPCs, Subnets, and Security groups configured.
    - If using Smart (PIV) cards, you will need to have Active Directory configured.
    - And more.
+3. When you install the Falcon sensor, use the parameters for Pools. See [Choose the install parameters for your WorkSpace type](#choose-the-install-parameters-for-your-workspace-type).
 
 ### Install the CrowdStrike Falcon Sensor
 
@@ -213,18 +214,50 @@ To create Amazon WorkSpaces Pools, the process is similar to creating personal A
 
    For this document, we will detail both the installations of yearly and AWS Marketplace metered billing.
 
+   #### Choose the install parameters for your WorkSpace type
+
+   The sensor install parameters depend on whether your WorkSpaces are persistent:
+
+   | WorkSpace type | Behavior | Parameters |
+   | --- | --- | --- |
+   | Personal | Persistent. Keeps its data and settings between sessions. | `NO_START=1` |
+   | Pools | Non-persistent. Each session starts from a fresh desktop built from the image. | `VDI=1 NO_START=1` |
+
+   - `NO_START=1` keeps the sensor from starting during installation, so the image is created
+     without an agent ID (AID). Each WorkSpace created from the image gets its own AID the first
+     time it boots, and a Personal WorkSpace keeps that AID across sessions.
+   - `VDI=1` turns on virtual desktop infrastructure mode, in which the sensor requests a new AID
+     when it detects that it is running on a different host. Do not use `VDI=1` on Personal
+     WorkSpaces. It can cause the same WorkSpace to register new AIDs over time, each appearing as
+     a separate host in the Falcon console.
+   - If your Falcon environment requires installation tokens, add `ProvToken=<your token>` to the
+     install command.
+
+   > :warning: IMPORTANT
+   >
+   > Install Windows updates and any other software for the image before you install the sensor.
+
+   > **Note:** If you built Personal WorkSpaces with an earlier version of this guide that used
+   > `VDI=1`, rebuild your image with the commands below. On existing Personal WorkSpaces, uninstall
+   > the sensor and reinstall it without `VDI=1`.
+
    #### Option 1: Yearly Licensing model
 
    From the Amazon WorkSpace, open up a Windows command prompt and navigate to `D:\Users\Crowdstrike\`
 
    ![CrowdStrike Sensor - Installer](./assets/install-cmddir.png)
 
-   To install the Falcon sensor with a yearly license, you will need to run the following
-   command to make sure that we identify the sensor as a VDI build that will need unique AID
-   hardware identifiers in the console:
+   To install the Falcon sensor with a yearly license on a Personal WorkSpace, run the following
+   command:
 
    ```powershell
-   WindowsSensor.exe /install /quiet /norestart CID=<your CID> NoFA=1 NoDC=1 VDI=1 NO_START=1
+   WindowsSensor.exe /install /quiet /norestart CID=<your CID> NO_START=1
+   ```
+
+   For WorkSpaces Pools, add `VDI=1`:
+
+   ```powershell
+   WindowsSensor.exe /install /quiet /norestart CID=<your CID> VDI=1 NO_START=1
    ```
 
    In the above command, you will need to insert your Customer ID (CID) in the command above
@@ -238,9 +271,9 @@ To create Amazon WorkSpaces Pools, the process is similar to creating personal A
 
    Once the sensor install completes, you can check to validate that the sensor deployed by using
    the `SC` command at the command prompt. You will notice that the agent state
-   shows a stopped state. This is expected due the `NO_START=1` flag used in the sensor install
-   command. This allows a new unique AID to be generated per WorkSpace that created from the
-   image.
+   shows a stopped state. This is expected due to the `NO_START=1` flag used in the sensor install
+   command. The sensor starts the first time a WorkSpace created from the image boots, and the
+   CrowdStrike cloud assigns that WorkSpace its own AID.
 
    ```powershell
    sc query csagent
@@ -248,7 +281,11 @@ To create Amazon WorkSpaces Pools, the process is similar to creating personal A
 
    ![CrowdStrike Sensor - Stopped Service](./assets/install-sc_stopped.png)
 
-   Add Windows updates and software as needed for the WorkSpace image.
+   > :warning: IMPORTANT
+   >
+   > Do not restart the WorkSpace between installing the sensor and creating the image. A restart
+   > starts the sensor, and every WorkSpace created from the image would then share one AID. If
+   > this happens, uninstall the sensor, reinstall it, and then create the image.
 
    #### Option 2: Metered billing Licensing model:
 
@@ -256,12 +293,17 @@ To create Amazon WorkSpaces Pools, the process is similar to creating personal A
 
    ![CrowdStrike Sensor - Installer](./assets/install-cmddir.png)
 
-   To install the Falcon sensor with metered billing, you will need to run the following
-   command to make sure that we identify the sensor as a VDI build that will need unique AID
-   hardware identifiers in the console:
+   To install the Falcon sensor with metered billing on a Personal WorkSpace, run the following
+   command:
 
    ```powershell
-   WindowsSensor.exe /install /quiet /norestart CID=<your CID> NoFA=1 NoDC=1 VDI=1 NO_START=1 BILLINGTYPE=Metered
+   WindowsSensor.exe /install /quiet /norestart CID=<your CID> NO_START=1 BILLINGTYPE=Metered
+   ```
+
+   For WorkSpaces Pools, add `VDI=1`:
+
+   ```powershell
+   WindowsSensor.exe /install /quiet /norestart CID=<your CID> VDI=1 NO_START=1 BILLINGTYPE=Metered
    ```
 
    In the above command, you will need to insert your Customer ID (CID) in the command above
@@ -275,9 +317,9 @@ To create Amazon WorkSpaces Pools, the process is similar to creating personal A
 
    Once the sensor install completes, you can check to validate that the sensor deployed by using
    the `SC` command at the command prompt. You will notice that the agent state
-   shows a stopped state. This is expected due the `NO_START=1` flag used in the sensor install
-   command. This allows a new unique AID to be generated per WorkSpace that created from the
-   image.
+   shows a stopped state. This is expected due to the `NO_START=1` flag used in the sensor install
+   command. The sensor starts the first time a WorkSpace created from the image boots, and the
+   CrowdStrike cloud assigns that WorkSpace its own AID.
 
    ```powershell
    sc query csagent
@@ -285,7 +327,11 @@ To create Amazon WorkSpaces Pools, the process is similar to creating personal A
 
    ![CrowdStrike Sensor - Stopped Service](./assets/install-sc_stopped.png)
 
-   Add Windows updates and software as needed for the WorkSpace image.
+   > :warning: IMPORTANT
+   >
+   > Do not restart the WorkSpace between installing the sensor and creating the image. A restart
+   > starts the sensor, and every WorkSpace created from the image would then share one AID. If
+   > this happens, uninstall the sensor, reinstall it, and then create the image.
 
 ### Create Golden Image Bundle
 
@@ -361,6 +407,11 @@ To create Amazon WorkSpaces Pools, the process is similar to creating personal A
    ```
 
    The state should show the Falcon sensor as `Running`.
+
+   For Personal WorkSpaces, confirm that the WorkSpace keeps the same AID. Disconnect from the
+   WorkSpace and reconnect, then find the WorkSpace's hostname in **Host management** in the Falcon
+   console. It should appear as a single host. If a new host entry appears after each reconnect,
+   check that the sensor was not installed with `VDI=1`.
 
    This completes the build of your Amazon WorkSpaces environment with the CrowdStrike Falcon sensor deployed.
 
